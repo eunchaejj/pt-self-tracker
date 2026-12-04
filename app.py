@@ -41,6 +41,50 @@ def prompt_choice(label: str, options: tuple[str, ...]) -> str:
         print(f"다음 중 하나를 입력해 주세요: {', '.join(options)}")
 
 
+def prompt_exercise_time() -> str:
+    options = ("오전", "오후", "저녁", "직접 입력")
+    exercise_time = prompt_choice("운동 시간대", options)
+    if exercise_time == "직접 입력":
+        while True:
+            exercise_time = input("운동 시작 시각 (예: 18:30): ").strip()
+            if exercise_time:
+                return exercise_time
+            print("운동 시작 시각을 입력해 주세요.")
+    return exercise_time
+
+
+def print_nutrition_guide(
+    predicted_calories: float,
+    weight_kg: float,
+    duration_hours: float,
+    exercise_time: str,
+) -> None:
+    print("\n운동 직전/직후 영양·수분 가이드")
+    print(f"운동 시간대: {exercise_time}")
+
+    if predicted_calories >= 300 or duration_hours >= 1:
+        print(
+            "운동 전 탄수화물: 가벼운 섭취를 권장합니다 "
+            "(운동 30–60분 전 탄수화물 15–30 g)."
+        )
+    else:
+        print(
+            "운동 전 탄수화물: 별도 권장 기준에 해당하지 않습니다 "
+            "(예상 소모량 300 kcal 미만, 운동 60분 미만)."
+        )
+
+    protein_target_g = weight_kg * 0.3
+    water_min_liters = duration_hours * 0.4
+    water_max_liters = duration_hours * 0.8
+    print(f"운동 후 단백질 목표량: 약 {protein_target_g:.0f} g")
+    print(
+        "운동 후 수분 보충 참고량: "
+        f"{water_min_liters:.1f}–{water_max_liters:.1f} L "
+        "(운동 시간당 0.4–0.8 L 기준)"
+    )
+    print("수분량은 추정치이므로 갈증과 땀 배출량에 맞춰 보충하세요.")
+
+
 def main() -> None:
     model_path = BASE_DIR / "model.joblib"
     if not model_path.exists():
@@ -72,7 +116,16 @@ def main() -> None:
 
     prediction = model.predict(pd.DataFrame([exercise_info]))[0]
     print(f"예상 소모 칼로리: {prediction:.1f} kcal")
+    exercise_time = prompt_exercise_time()
+    print_nutrition_guide(
+        predicted_calories=prediction,
+        weight_kg=weight,
+        duration_hours=exercise_info["Session_Duration (hours)"],
+        exercise_time=exercise_time,
+    )
 
 
 if __name__ == "__main__":
     main()
+
+    
