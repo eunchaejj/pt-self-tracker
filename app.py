@@ -85,6 +85,28 @@ def print_nutrition_guide(
     print("수분량은 추정치이므로 갈증과 땀 배출량에 맞춰 보충하세요.")
 
 
+def print_calorie_goal_progress(
+    predicted_calories: float,
+    goal_calories: float,
+    duration_hours: float,
+) -> None:
+    achievement_rate = predicted_calories / goal_calories * 100
+    print("\n목표 칼로리 달성률 및 추가 운동 시간")
+    print(f"목표 칼로리 대비 달성률: {achievement_rate:.1f}%")
+
+    if predicted_calories >= goal_calories:
+        excess_calories = predicted_calories - goal_calories
+        print(f"목표를 달성했습니다. 초과 달성 칼로리: {excess_calories:.1f} kcal")
+        return
+
+    remaining_calories = goal_calories - predicted_calories
+    calories_per_minute = predicted_calories / (duration_hours * 60)
+    additional_minutes = remaining_calories / calories_per_minute
+    print(f"목표까지 남은 칼로리: {remaining_calories:.1f} kcal")
+    print(f"현재 운동 강도: 분당 {calories_per_minute:.2f} kcal")
+    print(f"추가로 필요한 운동 시간: 약 {additional_minutes:.1f}분")
+
+
 def main() -> None:
     model_path = BASE_DIR / "model.joblib"
     if not model_path.exists():
@@ -116,6 +138,13 @@ def main() -> None:
 
     prediction = model.predict(pd.DataFrame([exercise_info]))[0]
     print(f"예상 소모 칼로리: {prediction:.1f} kcal")
+    goal_calories = prompt_float("목표 소모 칼로리 (kcal)", positive=True)
+    print_calorie_goal_progress(
+        predicted_calories=prediction,
+        goal_calories=goal_calories,
+        duration_hours=exercise_info["Session_Duration (hours)"],
+    )
+
     exercise_time = prompt_exercise_time()
     print_nutrition_guide(
         predicted_calories=prediction,
